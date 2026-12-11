@@ -1,6 +1,7 @@
 # Heroes 3 live wallpaper
 
 <a href='https://play.google.com/store/apps/details?id=com.homm3.livewallpaper&utm_source=github&pcampaignid=pcampaignidMKT-Other-global-all-co-prtnr-py-PartBadge-Mar2515-1'><img width='200' alt='Get it on Google Play' src='https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png'/></a>
+<a href='https://f-droid.org/packages/com.homm3.livewallpaper/'><img height='58' alt='Get it on F-Droid' src='https://fdroid.gitlab.io/artwork/badge/get-it-on.png'/></a>
 
 ## Preview
 
