@@ -64,6 +64,7 @@ fun SettingsRoute(onOpenMaps: () -> Unit, onOpenAssetSetup: () -> Unit, onOpenLi
         snackbarHostState = snackbarHostState,
         onScaleSelected = viewModel::setScale,
         onMapUpdateIntervalSelected = viewModel::setMapUpdateInterval,
+        onPreloadedMapCountSelected = viewModel::setPreloadedMapCount,
         onUseScrollChanged = viewModel::setUseScroll,
         onBrightnessChanged = viewModel::setBrightness,
         onOpenMaps = onOpenMaps,
@@ -83,6 +84,7 @@ fun SettingsScreen(
     snackbarHostState: SnackbarHostState,
     onScaleSelected: (Scale) -> Unit,
     onMapUpdateIntervalSelected: (MapUpdateInterval) -> Unit,
+    onPreloadedMapCountSelected: (Int) -> Unit,
     onUseScrollChanged: (Boolean) -> Unit,
     onBrightnessChanged: (Float) -> Unit,
     onOpenMaps: () -> Unit,
@@ -126,6 +128,7 @@ fun SettingsScreen(
                     preferences = preferences,
                     onScaleSelected = onScaleSelected,
                     onMapUpdateIntervalSelected = onMapUpdateIntervalSelected,
+                    onPreloadedMapCountSelected = onPreloadedMapCountSelected,
                     onUseScrollChanged = onUseScrollChanged,
                     onBrightnessChanged = onBrightnessChanged,
                 )
@@ -139,6 +142,7 @@ private fun LazyListScope.wallpaperSection(
     preferences: WallpaperPreferences,
     onScaleSelected: (Scale) -> Unit,
     onMapUpdateIntervalSelected: (MapUpdateInterval) -> Unit,
+    onPreloadedMapCountSelected: (Int) -> Unit,
     onUseScrollChanged: (Boolean) -> Unit,
     onBrightnessChanged: (Float) -> Unit,
 ) {
@@ -157,6 +161,15 @@ private fun LazyListScope.wallpaperSection(
             options = MapUpdateInterval.entries.map { PreferenceOption(it, stringResource(it.titleRes)) },
             selected = preferences.mapUpdateInterval,
             onSelected = onMapUpdateIntervalSelected,
+        )
+    }
+    item {
+        ListPreference(
+            title = stringResource(R.string.preloaded_map_count_title),
+            description = stringResource(R.string.preloaded_map_count_description),
+            options = WallpaperPreferences.preloadedMapCounts.map { PreferenceOption(it, it.toString()) },
+            selected = preferences.preloadedMapCount,
+            onSelected = onPreloadedMapCountSelected,
         )
     }
     item {
@@ -245,6 +258,7 @@ private fun SettingsScreenPreview() {
             snackbarHostState = remember { SnackbarHostState() },
             onScaleSelected = {},
             onMapUpdateIntervalSelected = {},
+            onPreloadedMapCountSelected = {},
             onUseScrollChanged = {},
             onBrightnessChanged = {},
             onOpenMaps = {},

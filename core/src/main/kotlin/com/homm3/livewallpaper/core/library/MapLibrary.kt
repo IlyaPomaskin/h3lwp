@@ -14,29 +14,29 @@ import ktx.log.logger
 import kotlin.random.Random
 
 /**
- * The one loaded map and the [SpriteSet] it draws from, which holds every DEF the candidate maps use, so changing
+ * The loaded maps and their shared [SpriteSet], which holds every DEF the candidate maps use, so changing
  * the map loads no sprites. Every call must come from the rendering thread and the suspending ones from one
  * coroutine at a time (see [SerialCommandQueue]); [maps] is stale after any call that changes the map, so re-read it.
  */
 class MapLibrary(
     private val locator: GameDataLocator,
     private val defListStore: MapDefListStore = MapDefListStore(locator),
-    private val random: Random = Random.Default,
+    random: Random = Random.Default,
 ) : Disposable {
     private var spriteSet: SpriteSet? = null
-    private var entry: MapEntry? = null
+    private val pool = MapPool(random, ::loadEntry)
     private var explicitMaps = emptyList<String>()
     private var candidateFiles = emptyList<String>()
     private var loadedWithHota: Boolean? = null
 
     val isLoaded: Boolean get() = spriteSet != null
 
-    val hasMap: Boolean get() = entry != null
+    val hasMap: Boolean get() = pool.files.isNotEmpty()
 
     val currentSpriteSet: SpriteSet? get() = spriteSet
 
-    /** The levels of the loaded map: the surface, plus the underground when the map has one. */
-    val maps: List<GameMap> get() = entry?.levels.orEmpty()
+    /** All levels, grouped by file in load order. */
+    val maps: Map<String, List<GameMap>> get() = pool.snapshot()
 
     val hasHotaAvailabilityChanged: Boolean get() = locator.isHotaAvailable() != loadedWithHota
 
@@ -52,45 +52,39 @@ class MapLibrary(
         loadedWithHota = locator.isHotaAvailable()
     }
 
-    /** Replaces the map with a random other candidate. Returns whether a map was loaded. */
-    suspend fun loadRandomMap(): Boolean {
-        if (!isLoaded) return false
-        val loaded = randomLoadOrder(candidateFiles, entry?.fileName, random).firstNotNullOfOrNull { loadEntry(it) }
-        if (loaded == null) {
-            log.error { "loadRandomMap: no map of ${candidateFiles.size} candidates loaded; keeping the current map" }
-            return false
-        }
-        entry = loaded
-        return true
+    suspend fun resize(count: Int, currentFile: String?) {
+        if (isLoaded) pool.resize(count, candidateFiles, currentFile)
     }
 
-    /** Rescans the candidates and drops the map when its file is gone; on a change, loads new maps' sprites. */
+    /** Replaces the oldest map with a random one outside the pool, if available. */
+    suspend fun loadRandomMap(): Boolean = isLoaded && pool.rotate(candidateFiles)
+
+    /** Drops removed or disabled maps and loads any newly needed sprites. */
     suspend fun syncWithFolder(): FolderChange {
         val previousFiles = candidateFiles.toSet()
         candidateFiles = findCandidateFiles()
         val currentFiles = candidateFiles.toSet()
-        val removedFile = entry?.fileName?.takeIf { it !in currentFiles }
-        if (removedFile != null) entry = null
+        val removedFiles = pool.files - currentFiles
+        pool.retain(currentFiles)
 
-        val change = classifyFolderChange(previousFiles, currentFiles, setOfNotNull(removedFile))
+        val change = classifyFolderChange(previousFiles, currentFiles, removedFiles)
         val currentSpriteSet = spriteSet
         if (change != FolderChange.UNCHANGED && currentSpriteSet != null) loadCandidateDefs(currentSpriteSet)
         return change
     }
 
     /** Loads the candidate file next to the current one in [direction] in its place. */
-    suspend fun loadNext(direction: Direction): NextMapResult {
+    suspend fun loadNext(direction: Direction, currentFile: String?): NextMapResult {
         if (!isLoaded || candidateFiles.isEmpty()) return NextMapResult.NotLoaded
-        val currentIndex = candidateFiles.indexOf(entry?.fileName)
+        val currentIndex = candidateFiles.indexOf(currentFile)
         val fileName = candidateFiles[Math.floorMod(currentIndex + direction.step, candidateFiles.size)]
-        val loaded = loadEntry(fileName) ?: return NextMapResult.NotLoaded
-        entry = loaded
+        if (!pool.replaceWith(fileName)) return NextMapResult.NotLoaded
         return NextMapResult.Loaded(fileName)
     }
 
-    /** Drops the map and disposes the sprite set. */
+    /** Drops the maps and disposes the sprite set. */
     fun clear() {
-        entry = null
+        pool.clear()
         spriteSet?.dispose()
         spriteSet = null
     }
@@ -106,10 +100,13 @@ class MapLibrary(
         target.loadDefs(defListStore.update(candidateFiles, target.hasHotaAssets).defNames)
     }
 
-    private suspend fun loadEntry(fileName: String): MapEntry? {
+    private suspend fun loadEntry(fileName: String): List<GameMap>? {
         val currentSpriteSet = spriteSet ?: return null
         val h3m = parseMapOrNull(fileName) ?: return null
-        return MapEntry(currentSpriteSet, fileName, h3m)
+        return buildList {
+            add(GameMap(currentSpriteSet, h3m, fileName, isUnderground = false))
+            if (h3m.header.hasUnderground) add(GameMap(currentSpriteSet, h3m, fileName, isUnderground = true))
+        }
     }
 
     /** A map that fails to parse is dropped from the candidates, so this session doesn't try it again. */
@@ -139,14 +136,6 @@ class MapLibrary(
     companion object {
         private val log = logger<MapLibrary>()
     }
-}
-
-/** One map file and its levels: the surface, plus the underground when the map has one. */
-private class MapEntry(spriteSet: SpriteSet, val fileName: String, h3m: H3mMap) {
-    val levels: List<GameMap> = listOfNotNull(
-        GameMap(spriteSet, h3m, fileName, isUnderground = false),
-        GameMap(spriteSet, h3m, fileName, isUnderground = true).takeIf { h3m.header.hasUnderground },
-    )
 }
 
 internal fun classifyFolderChange(

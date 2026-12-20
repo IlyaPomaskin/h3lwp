@@ -120,14 +120,21 @@ class DebugCommandReceiver : BroadcastReceiver() {
     private suspend fun setPrefs(intent: Intent, repository: WallpaperPreferencesRepository): JSONObject {
         val scale = intent.typedExtra<Int>(EXTRA_SCALE, INT_FLAG)?.let(::parseScale)
         val mapUpdateInterval = intent.typedExtra<String>(EXTRA_MAP_UPDATE_INTERVAL, STRING_FLAG)?.let(::parseMapUpdateInterval)
+        val preloadedMapCount = intent.typedExtra<Int>(EXTRA_PRELOADED_MAP_COUNT, INT_FLAG)
+        preloadedMapCount?.let {
+            require(it in WallpaperPreferences.preloadedMapCounts) {
+                "$EXTRA_PRELOADED_MAP_COUNT must be in ${WallpaperPreferences.preloadedMapCounts}, got $it"
+            }
+        }
         val useScroll = intent.typedExtra<Boolean>(EXTRA_USE_SCROLL, BOOLEAN_FLAG)
         val brightness = intent.typedExtra<Float>(EXTRA_BRIGHTNESS, FLOAT_FLAG)
         brightness?.let { require(it.isFinite()) { "$EXTRA_BRIGHTNESS must be finite" } }
-        val hasAnyPref = listOf(scale, mapUpdateInterval, useScroll, brightness).any { it != null }
+        val hasAnyPref = listOf(scale, mapUpdateInterval, preloadedMapCount, useScroll, brightness).any { it != null }
         require(hasAnyPref) { "PREFS_SET needs at least one of: ${PREF_EXTRAS.joinToString()}" }
 
         scale?.let { repository.setScale(it) }
         mapUpdateInterval?.let { repository.setMapUpdateInterval(it) }
+        preloadedMapCount?.let { repository.setPreloadedMapCount(it) }
         useScroll?.let { repository.setUseScroll(it) }
         brightness?.let { repository.setBrightness(it) }
         return prefsJson(repository.preferences.first())
@@ -156,6 +163,7 @@ class DebugCommandReceiver : BroadcastReceiver() {
     private fun prefsJson(prefs: WallpaperPreferences) = JSONObject()
         .put(EXTRA_SCALE, prefs.scale.value)
         .put(EXTRA_MAP_UPDATE_INTERVAL, prefs.mapUpdateInterval.name)
+        .put(EXTRA_PRELOADED_MAP_COUNT, prefs.preloadedMapCount)
         .put(EXTRA_USE_SCROLL, prefs.useScroll)
         .put(EXTRA_BRIGHTNESS, prefs.brightness as Any)
 
@@ -190,9 +198,12 @@ class DebugCommandReceiver : BroadcastReceiver() {
         private const val EXTRA_ACTION = "action"
         private const val EXTRA_SCALE = "scale"
         private const val EXTRA_MAP_UPDATE_INTERVAL = "mapUpdateInterval"
+        private const val EXTRA_PRELOADED_MAP_COUNT = "preloadedMapCount"
         private const val EXTRA_USE_SCROLL = "useScroll"
         private const val EXTRA_BRIGHTNESS = "brightness"
-        private val PREF_EXTRAS = listOf(EXTRA_SCALE, EXTRA_MAP_UPDATE_INTERVAL, EXTRA_USE_SCROLL, EXTRA_BRIGHTNESS)
+        private val PREF_EXTRAS = listOf(
+            EXTRA_SCALE, EXTRA_MAP_UPDATE_INTERVAL, EXTRA_PRELOADED_MAP_COUNT, EXTRA_USE_SCROLL, EXTRA_BRIGHTNESS,
+        )
 
         private const val KEY_ERROR = "error"
         private const val KEY_PONG = "pong"

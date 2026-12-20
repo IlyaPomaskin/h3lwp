@@ -11,7 +11,10 @@ sealed interface MapCommand {
     /** Drops all maps and sprites and loads them again. */
     data object Reinit : MapCommand
 
-    /** Replaces the map with another random one. */
+    /** Applies the latest preload count, preserving the visible map when possible. */
+    data object Resize : MapCommand
+
+    /** Replaces the oldest map with another random one. */
     data object Rotate : MapCommand
 
     /** Loads the map file next to the current one in [direction] in its place. */

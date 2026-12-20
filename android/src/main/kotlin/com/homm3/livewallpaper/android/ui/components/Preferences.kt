@@ -3,9 +3,11 @@ package com.homm3.livewallpaper.android.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -83,6 +85,7 @@ fun <T> ListPreference(
     selected: T,
     onSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
+    description: String? = null,
 ) {
     var isDialogShown by rememberSaveable { mutableStateOf(false) }
     val selectedTitle = options.firstOrNull { it.value == selected }?.title
@@ -97,6 +100,7 @@ fun <T> ListPreference(
     if (isDialogShown) {
         OptionsDialog(
             title = title,
+            description = description,
             options = options,
             selected = selected,
             onSelected = {
@@ -111,6 +115,7 @@ fun <T> ListPreference(
 @Composable
 private fun <T> OptionsDialog(
     title: String,
+    description: String?,
     options: List<PreferenceOption<T>>,
     selected: T,
     onSelected: (T) -> Unit,
@@ -120,7 +125,8 @@ private fun <T> OptionsDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            Column(Modifier.selectableGroup()) {
+            Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
+                if (description != null) Text(description, modifier = Modifier.padding(bottom = 8.dp))
                 options.forEach { option ->
                     val isSelected = option.value == selected
                     ListItem(
