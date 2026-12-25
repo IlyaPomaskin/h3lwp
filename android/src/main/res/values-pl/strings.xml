@@ -15,8 +15,8 @@
     <string name="update_interval_30_minutes">30 minut</string>
     <string name="update_interval_2_hours">2 godziny</string>
     <string name="update_interval_24_hours">24 godziny</string>
-    <string name="preloaded_map_count_title">Liczba wstępnie wczytanych map</string>
-    <string name="preloaded_map_count_description">Wybierz, ile włączonych map przechowywać w pamięci. Przy co najmniej dwóch mapach każda aktualizacja w miarę możliwości wyświetli inną mapę. Więcej map zajmuje więcej pamięci RAM.</string>
+    <string name="loaded_map_count_title">Liczba wstępnie wczytanych map</string>
+    <string name="loaded_map_count_description">Wybierz, ile włączonych map przechowywać w pamięci. Przy co najmniej dwóch mapach każda aktualizacja w miarę możliwości wyświetli inną mapę. Więcej map zajmuje więcej pamięci RAM.</string>
     <string name="use_scroll_title">Przewijanie mapy</string>
     <string name="use_scroll_summary">Przewijaj mapę podczas przełączania ekranów. Niektóre urządzenia nie obsługują tej funkcji.</string>
     <string name="brightness_title">Jasność</string>

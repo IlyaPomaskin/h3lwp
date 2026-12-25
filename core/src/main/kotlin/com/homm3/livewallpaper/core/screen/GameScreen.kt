@@ -42,7 +42,7 @@ class GameScreen(
     private val currentSpriteSet: () -> SpriteSet?,
     private val camera: MapCamera,
     private val prefs: Flow<WallpaperPreferences>,
-    private val onPreloadedMapCountChanged: (Int) -> Unit = {},
+    private val onLoadedMapCountChanged: (Int) -> Unit = {},
     private val onSwitchThresholdReached: () -> Unit = {},
     private val isDarkMode: () -> Boolean = { false },
 ) : KtxScreen {
@@ -127,7 +127,7 @@ class GameScreen(
                 renderer.brightness = it.brightness
                 setUnitsPerPixelByScale(it.scale)
                 setMapUpdateInterval(it.mapUpdateInterval)
-                onPreloadedMapCountChanged(it.preloadedMapCount)
+                onLoadedMapCountChanged(it.loadedMapCount)
                 Gdx.graphics.requestRendering()
             }
         }

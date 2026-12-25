@@ -48,7 +48,7 @@ open class Engine(
     @Volatile
     private var hideFrames: CountDownLatch? = null
     private var isViewSwitchedOnHide = false
-    private var preloadedMapCount = WallpaperPreferences.defaultPreloadedMapCount
+    private var loadedMapCount = WallpaperPreferences.defaultLoadedMapCount
 
     private val gameScreen: GameScreen get() = getScreen<GameScreen>()
 
@@ -102,9 +102,9 @@ open class Engine(
             currentSpriteSet = { library.currentSpriteSet },
             camera = camera,
             prefs = prefs,
-            onPreloadedMapCountChanged = { count ->
-                if (count != preloadedMapCount) {
-                    preloadedMapCount = count
+            onLoadedMapCountChanged = { count ->
+                if (count != loadedMapCount) {
+                    loadedMapCount = count
                     submit(MapCommand.Resize)
                 }
             },
@@ -219,12 +219,12 @@ open class Engine(
         showGameScreen()
         gameScreen.randomizeVisibleMapPart()
         // Show the first map before parsing the remaining files.
-        if (preloadedMapCount > 1) submit(MapCommand.Resize)
+        if (loadedMapCount > 1) submit(MapCommand.Resize)
         if (headless) Gdx.app.exit()
     }
 
     private suspend fun resizePool() {
-        library.resize(preloadedMapCount, gameScreen.currentMapName)
+        library.resize(loadedMapCount, gameScreen.currentMapName)
         gameScreen.setMaps(library.maps)
     }
 
@@ -241,7 +241,7 @@ open class Engine(
 
         if (folderChange == FolderChange.CHANGED) {
             if (!library.hasMap) setScreen<LoadingScreen>()
-            if (preloadedMapCount == 1) {
+            if (loadedMapCount == 1) {
                 library.loadRandomMap()
                 gameScreen.setMaps(library.maps)
             } else {

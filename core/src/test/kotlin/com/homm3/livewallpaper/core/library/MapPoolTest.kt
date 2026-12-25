@@ -18,7 +18,7 @@ class MapPoolTest {
 
     @Test
     fun `default loads one map and rotates to a different file`() = runBlocking {
-        assertEquals(1, WallpaperPreferences().preloadedMapCount)
+        assertEquals(1, WallpaperPreferences().loadedMapCount)
         assertTrue(pool.rotate(files))
         val first = pool.files.single()
         assertTrue(pool.rotate(files))
