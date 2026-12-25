@@ -1,0 +1,1 @@
+• New setting: number of maps loaded at once, for more variety of displayed regions

@@ -11,8 +11,8 @@ android {
     applicationId 'com.homm3.livewallpaper'
     minSdk 24
     targetSdk 37
-    versionCode 413
-    versionName "4.0.13"
+    versionCode 414
+    versionName "4.0.14"
     testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
   }
 
