@@ -78,7 +78,7 @@ class MapLibrary(
         if (!isLoaded || candidateFiles.isEmpty()) return NextMapResult.NotLoaded
         val currentIndex = candidateFiles.indexOf(currentFile)
         val fileName = candidateFiles[Math.floorMod(currentIndex + direction.step, candidateFiles.size)]
-        if (!pool.replaceWith(fileName)) return NextMapResult.NotLoaded
+        if (!pool.replaceWith(fileName, currentFile)) return NextMapResult.NotLoaded
         return NextMapResult.Loaded(fileName)
     }
 

@@ -49,6 +49,36 @@ class MapPoolTest {
     }
 
     @Test
+    fun `manual navigation replaces the visible map and preserves the oldest preload`() = runBlocking {
+        pool.resize(3, files, null)
+        val before = pool.files.toList()
+        val current = before[1]
+        val next = files.single { it !in before }
+
+        assertTrue(pool.replaceWith(next, current))
+        assertEquals((before - current) + next, pool.files.toList())
+    }
+
+    @Test
+    fun `manual navigation keeps the pool intact on a cache hit or failed load`() = runBlocking {
+        pool.resize(3, files, null)
+        val before = pool.files.toList()
+        assertTrue(pool.replaceWith(before.first(), before.last()))
+        assertEquals(3, loads.size)
+        assertFalse(pool.replaceWith("broken", before.last()))
+        assertEquals(before, pool.files.toList())
+    }
+
+    @Test
+    fun `manual navigation falls back to the oldest if rotation already evicted the visible map`() = runBlocking {
+        pool.resize(3, files, null)
+        val before = pool.files.toList()
+        val next = files.single { it !in before }
+        assertTrue(pool.replaceWith(next, "evicted"))
+        assertEquals(before.drop(1) + next, pool.files.toList())
+    }
+
+    @Test
     fun `small libraries and failed loads do not displace valid maps`() = runBlocking {
         pool.resize(10, listOf("a", "a", "b", "broken"), null)
         assertEquals(setOf("a", "b"), pool.files)

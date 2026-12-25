@@ -35,10 +35,12 @@ internal class MapPool<T : Any>(
         return order.any { replaceWith(it) }
     }
 
-    suspend fun replaceWith(file: String): Boolean {
+    /** Manual navigation replaces the visible file when still pooled. Rotation evicts the oldest. */
+    suspend fun replaceWith(file: String, currentFile: String? = null): Boolean {
         if (file in files) return true
         val loaded = load(file) ?: return false
-        if (entries.isNotEmpty()) entries.remove(files.first())
+        val victim = currentFile?.takeIf { it in files } ?: files.firstOrNull()
+        if (victim != null) entries.remove(victim)
         entries[file] = loaded
         return true
     }
