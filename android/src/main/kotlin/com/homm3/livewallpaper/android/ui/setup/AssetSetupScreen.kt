@@ -51,6 +51,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.homm3.livewallpaper.R
 import com.homm3.livewallpaper.android.appContainer
 import com.homm3.livewallpaper.android.data.GameDataStatus
+import com.homm3.livewallpaper.android.data.InstallTaskState
 import com.homm3.livewallpaper.android.ui.components.BackButton
 import com.homm3.livewallpaper.android.ui.theme.H3WallpaperTheme
 
@@ -70,7 +71,9 @@ private val HOTA_INSTALLER_MIME_TYPES = arrayOf(
 @Composable
 fun AssetSetupRoute(onBack: (() -> Unit)?, onContinue: (() -> Unit)?) {
     val context = LocalContext.current
-    val viewModel = viewModel { AssetSetupViewModel(context.appContainer.gameDataRepository) }
+    val viewModel = viewModel {
+        AssetSetupViewModel(context.appContainer.gameDataRepository, context.appContainer.gameDataInstallCoordinator)
+    }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val pickBaseLod = rememberLauncherForActivityResult(OpenSingleDocument()) { uri ->

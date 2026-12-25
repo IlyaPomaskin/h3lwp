@@ -114,6 +114,10 @@ class PrefRequestTest(unittest.TestCase):
         self.assertEqual(prefs["brightness"], 0.55)
         self.assertEqual(request.extra_args(), ["--ef", "brightness", "0.55"])
 
+    def test_brightness_step_clamps_to_max(self):
+        _, prefs = tui.build_pref_request(self.fields()["brightness"], {"brightness": 0.95}, 1)
+        self.assertEqual(prefs["brightness"], tui.BRIGHTNESS_MAX)
+
 
 class CliTest(unittest.TestCase):
     def test_send_extras_passthrough(self):

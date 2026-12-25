@@ -23,7 +23,8 @@ data class GameDataStatus(
     val isHotaInstalled: Boolean,
 )
 
-class GameDataRepository(context: Context) {
+/** [onGameDataChanged] runs on an IO thread after every install attempt, whose maps may have changed. */
+class GameDataRepository(context: Context, private val onGameDataChanged: () -> Unit = {}) {
     private val appContext = context.applicationContext
     private val dataDir = appContext.filesDir
 
@@ -100,6 +101,7 @@ class GameDataRepository(context: Context) {
 
     private fun refreshStatus() {
         mutableStatus.value = readStatus()
+        onGameDataChanged()
     }
 
     private fun readStatus() = GameDataStatus(

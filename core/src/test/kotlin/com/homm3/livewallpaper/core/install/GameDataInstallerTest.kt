@@ -2,6 +2,7 @@ package com.homm3.livewallpaper.core.install
 
 import com.homm3.livewallpaper.core.AssetPaths
 import com.homm3.livewallpaper.core.GameConfig
+import com.homm3.livewallpaper.core.assets.DisabledMapsStore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -145,7 +146,7 @@ class GameDataInstallerTest {
             .orEmpty()
             .associate { map -> map.name to map.inputStream().use { H3mHeaderReader.readMapSize(it) } }
         assertTrue(sizes.isNotEmpty())
-        val disabledMaps = dataDir.resolve(AssetPaths.DISABLED_MAPS_FILE).readLines().toSet()
+        val disabledMaps = DisabledMapsStore(dataDir.resolve(AssetPaths.DISABLED_MAPS_FILE)).read()
         val expectedDisabledMaps = sizes.filterValues { it !in GameConfig.DEFAULT_ENABLED_MAP_SIZES }.keys
         assertTrue(sizes.values.any { it > GameConfig.DEFAULT_ENABLED_MAP_SIZES.last }, "No maps larger than XL: $sizes")
         assertEquals(expectedDisabledMaps, disabledMaps)

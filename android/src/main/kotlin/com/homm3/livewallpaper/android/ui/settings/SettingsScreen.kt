@@ -49,7 +49,6 @@ import com.homm3.livewallpaper.core.Scale
 import com.homm3.livewallpaper.core.WallpaperPreferences
 import kotlinx.coroutines.launch
 
-private val BRIGHTNESS_RANGE = 0f..0.99f
 private val FAB_CLEARANCE = 88.dp
 
 @Composable
@@ -189,7 +188,7 @@ private fun LazyListScope.wallpaperSection(
         SliderPreference(
             title = stringResource(R.string.brightness_title),
             value = preferences.brightness,
-            valueRange = BRIGHTNESS_RANGE,
+            valueRange = WallpaperPreferences.brightnessRange,
             onValueChangeFinished = onBrightnessChanged,
         )
     }

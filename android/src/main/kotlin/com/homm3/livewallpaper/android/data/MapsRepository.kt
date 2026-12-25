@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import com.homm3.livewallpaper.core.AssetPaths
 import com.homm3.livewallpaper.core.GameConfig
+import com.homm3.livewallpaper.core.assets.DisabledMapsStore
 import com.homm3.livewallpaper.core.assets.MapValidity
 import com.homm3.livewallpaper.core.assets.MapValidityStore
 import com.homm3.livewallpaper.parser.h3m.MAX_UNPACKED_MAP_SIZE
@@ -18,8 +19,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -51,8 +50,7 @@ data class MapInfo(
 class MapsRepository(context: Context) {
     private val appContext = context.applicationContext
     private val mapsDir = appContext.filesDir.resolve(AssetPaths.USER_MAPS_FOLDER)
-    private val disabledMapsFile = appContext.filesDir.resolve(AssetPaths.DISABLED_MAPS_FILE)
-    private val disabledMapsLock = Mutex()
+    private val disabledMapsStore = DisabledMapsStore(appContext.filesDir.resolve(AssetPaths.DISABLED_MAPS_FILE))
     private val validityStore = MapValidityStore(appContext.filesDir.resolve(AssetPaths.MAP_VALIDITY_FILE))
 
     private val mutableMaps = MutableStateFlow<List<MapInfo>>(emptyList())
@@ -62,17 +60,19 @@ class MapsRepository(context: Context) {
     val disabledMaps: StateFlow<Set<String>> = mutableDisabledMaps.asStateFlow()
 
     suspend fun refresh() = withContext(Dispatchers.IO) {
-        mutableDisabledMaps.value = readDisabledMaps()
-        mutableMaps.value = readMaps()
+        reloadFromDisk()
         checkUncheckedMaps()
     }
 
+    /** Re-reads the map list and disabled maps after something else changed them, e.g. a game data install. Blocking. */
+    fun reloadFromDisk() {
+        mutableDisabledMaps.value = disabledMapsStore.read()
+        mutableMaps.value = readMaps()
+    }
+
     suspend fun setMapsEnabled(fileNames: Collection<String>, isEnabled: Boolean) = withContext(Dispatchers.IO) {
-        disabledMapsLock.withLock {
-            val disabled = readDisabledMaps()
-            val disabledMaps = if (isEnabled) disabled - fileNames.toSet() else disabled + fileNames
-            disabledMapsFile.writeText(disabledMaps.joinToString("\n"))
-            mutableDisabledMaps.value = disabledMaps
+        mutableDisabledMaps.value = disabledMapsStore.update { disabled ->
+            if (isEnabled) disabled - fileNames.toSet() else disabled + fileNames
         }
     }
 
@@ -144,11 +144,6 @@ class MapsRepository(context: Context) {
         fileName.startsWith(AssetPaths.HOTA_MAP_PREFIX) -> MapOrigin.HOTA_BASE
         fileName.startsWith(AssetPaths.SOD_MAP_PREFIX) -> MapOrigin.SOD_BASE
         else -> MapOrigin.USER
-    }
-
-    private fun readDisabledMaps(): Set<String> {
-        if (!disabledMapsFile.exists()) return emptySet()
-        return disabledMapsFile.readLines().filter { it.isNotBlank() }.toSet()
     }
 
     private fun validate(bytes: ByteArray): MapImportResult.Failure? {

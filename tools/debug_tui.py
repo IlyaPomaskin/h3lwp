@@ -75,6 +75,7 @@ UNIT_FRACTION_MIN = 0.0
 UNIT_FRACTION_MAX = 1.0
 UNIT_FRACTION_STEP = 0.05
 UNIT_FRACTION_DECIMALS = 2
+BRIGHTNESS_MAX = 0.99
 DEFAULT_BRIGHTNESS = 0.6
 
 BROADCAST_MARKER = "Broadcast completed:"
@@ -273,9 +274,17 @@ def toggle_bool(current: Any, _delta: int) -> bool:
     return not bool(current)
 
 
-def step_unit_fraction(current: Any, delta: int) -> float:
+def step_fraction(current: Any, delta: int, maximum: float) -> float:
     stepped = float(current) + delta * UNIT_FRACTION_STEP
-    return round(clamp(stepped, UNIT_FRACTION_MIN, UNIT_FRACTION_MAX), UNIT_FRACTION_DECIMALS)
+    return round(clamp(stepped, UNIT_FRACTION_MIN, maximum), UNIT_FRACTION_DECIMALS)
+
+
+def step_unit_fraction(current: Any, delta: int) -> float:
+    return step_fraction(current, delta, UNIT_FRACTION_MAX)
+
+
+def step_brightness(current: Any, delta: int) -> float:
+    return step_fraction(current, delta, BRIGHTNESS_MAX)
 
 
 @dataclass(frozen=True)
@@ -293,7 +302,7 @@ PREF_FIELDS = (
     PrefField(PREF_SCROLL_STRENGTH, EXTRA_FLOAT, DEFAULT_SCROLL_STRENGTH, step_unit_fraction),
     PrefField(PREF_USE_LAUNCHER_ZOOM, EXTRA_BOOL, DEFAULT_USE_LAUNCHER_ZOOM, toggle_bool),
     PrefField(PREF_LAUNCHER_ZOOM_STRENGTH, EXTRA_FLOAT, DEFAULT_LAUNCHER_ZOOM_STRENGTH, step_unit_fraction),
-    PrefField(PREF_BRIGHTNESS, EXTRA_FLOAT, DEFAULT_BRIGHTNESS, step_unit_fraction),
+    PrefField(PREF_BRIGHTNESS, EXTRA_FLOAT, DEFAULT_BRIGHTNESS, step_brightness),
 )
 
 

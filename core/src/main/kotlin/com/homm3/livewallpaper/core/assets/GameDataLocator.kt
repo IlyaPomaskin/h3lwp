@@ -28,7 +28,7 @@ class GameDataLocator(private val scanner: MapFileScanner = MapFileScanner()) {
         log.debug { "Maps folder: ${folder.absolutePath}" }
         return withContext(Dispatchers.IO) {
             val mapFiles = excludeInvalidMaps(folder, scanner.listMapFiles(folder, includeHota))
-            excludeDisabledMaps(mapFiles, readDisabledMaps())
+            excludeDisabledMaps(mapFiles, disabledMapsStore().read())
         }
     }
 
@@ -58,11 +58,7 @@ class GameDataLocator(private val scanner: MapFileScanner = MapFileScanner()) {
         return fileNames.filterNot { validities[it] == MapValidity.INVALID }
     }
 
-    private fun readDisabledMaps(): Set<String> {
-        val file = Gdx.files.local(AssetPaths.DISABLED_MAPS_FILE)
-        if (!file.exists()) return emptySet()
-        return file.readString(Charsets.UTF_8.name()).lines().filter { it.isNotBlank() }.toSet()
-    }
+    private fun disabledMapsStore() = DisabledMapsStore(Gdx.files.local(AssetPaths.DISABLED_MAPS_FILE).file())
 
     companion object {
         private val log = logger<GameDataLocator>()

@@ -53,5 +53,6 @@ data class WallpaperPreferences(
         const val defaultLauncherZoomStrength = 0.5f
         val strengthRange = 0f..1f
         const val defaultBrightness = 0.6f
+        val brightnessRange = 0f..0.99f
     }
 }

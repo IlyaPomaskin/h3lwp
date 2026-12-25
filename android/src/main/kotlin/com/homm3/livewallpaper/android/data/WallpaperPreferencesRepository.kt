@@ -54,7 +54,10 @@ class WallpaperPreferencesRepository(private val dataStore: DataStore<Preference
         it[Keys.LAUNCHER_ZOOM_STRENGTH] = strength
     }
 
-    suspend fun setBrightness(brightness: Float) = edit { it[Keys.BRIGHTNESS] = brightness }
+    suspend fun setBrightness(brightness: Float) = edit {
+        require(brightness in WallpaperPreferences.brightnessRange)
+        it[Keys.BRIGHTNESS] = brightness
+    }
 
     private suspend fun edit(transform: (MutablePreferences) -> Unit) {
         dataStore.edit { transform(it) }
@@ -71,7 +74,8 @@ class WallpaperPreferencesRepository(private val dataStore: DataStore<Preference
         useLauncherZoom = preferences[Keys.USE_LAUNCHER_ZOOM] ?: WallpaperPreferences.defaultUseLauncherZoom,
         launcherZoomStrength = preferences[Keys.LAUNCHER_ZOOM_STRENGTH]?.takeIf { it in WallpaperPreferences.strengthRange }
             ?: WallpaperPreferences.defaultLauncherZoomStrength,
-        brightness = preferences[Keys.BRIGHTNESS] ?: WallpaperPreferences.defaultBrightness,
+        brightness = preferences[Keys.BRIGHTNESS]?.takeIf { it in WallpaperPreferences.brightnessRange }
+            ?: WallpaperPreferences.defaultBrightness,
     )
 
     private object Keys {

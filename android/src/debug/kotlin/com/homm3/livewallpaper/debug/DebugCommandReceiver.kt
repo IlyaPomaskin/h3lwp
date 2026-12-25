@@ -127,11 +127,10 @@ class DebugCommandReceiver : BroadcastReceiver() {
             }
         }
         val useScroll = intent.typedExtra<Boolean>(EXTRA_USE_SCROLL, BOOLEAN_FLAG)
-        val scrollStrength = parseStrength(intent, EXTRA_SCROLL_STRENGTH)
+        val scrollStrength = parseFloatInRange(intent, EXTRA_SCROLL_STRENGTH, WallpaperPreferences.strengthRange)
         val useLauncherZoom = intent.typedExtra<Boolean>(EXTRA_USE_LAUNCHER_ZOOM, BOOLEAN_FLAG)
-        val launcherZoomStrength = parseStrength(intent, EXTRA_LAUNCHER_ZOOM_STRENGTH)
-        val brightness = intent.typedExtra<Float>(EXTRA_BRIGHTNESS, FLOAT_FLAG)
-        brightness?.let { require(it.isFinite()) { "$EXTRA_BRIGHTNESS must be finite" } }
+        val launcherZoomStrength = parseFloatInRange(intent, EXTRA_LAUNCHER_ZOOM_STRENGTH, WallpaperPreferences.strengthRange)
+        val brightness = parseFloatInRange(intent, EXTRA_BRIGHTNESS, WallpaperPreferences.brightnessRange)
         val hasAnyPref = listOf(
             scale, mapUpdateInterval, loadedMapCount, useScroll, scrollStrength, useLauncherZoom, launcherZoomStrength,
             brightness,
@@ -149,12 +148,10 @@ class DebugCommandReceiver : BroadcastReceiver() {
         return prefsJson(repository.preferences.first())
     }
 
-    private fun parseStrength(intent: Intent, key: String): Float? {
-        val strength = intent.typedExtra<Float>(key, FLOAT_FLAG) ?: return null
-        require(strength in WallpaperPreferences.strengthRange) {
-            "$key must be in ${WallpaperPreferences.strengthRange}, got $strength"
-        }
-        return strength
+    private fun parseFloatInRange(intent: Intent, key: String, range: ClosedFloatingPointRange<Float>): Float? {
+        val value = intent.typedExtra<Float>(key, FLOAT_FLAG) ?: return null
+        require(value in range) { "$key must be in $range, got $value" }
+        return value
     }
 
     private fun parseScale(value: Int): Scale {
