@@ -7,7 +7,7 @@ object GameConfig {
     const val FRAME_TIME = 0.18f
     const val BORDER_TILE_COUNT = 15
     const val FRUSTUM_PADDING_TILES = 4
-    const val SCROLL_OFFSET = 3 * TILE_SIZE
+    const val MAX_SCROLL_OFFSET = 6 * TILE_SIZE
     const val MIN_ZOOM = 0.1f
     const val MAX_ZOOM = 2.0f
     const val MIN_MAP_UPDATE_INTERVAL_MS = 1000f

@@ -55,6 +55,9 @@ ZOOM_RESET = "reset"
 PREF_SCALE = "scale"
 PREF_MAP_UPDATE_INTERVAL = "mapUpdateInterval"
 PREF_USE_SCROLL = "useScroll"
+PREF_SCROLL_STRENGTH = "scrollStrength"
+PREF_USE_LAUNCHER_ZOOM = "useLauncherZoom"
+PREF_LAUNCHER_ZOOM_STRENGTH = "launcherZoomStrength"
 PREF_BRIGHTNESS = "brightness"
 PREFS_KEY = "prefs"
 ERROR_KEY = "error"
@@ -65,10 +68,13 @@ DEFAULT_SCALE = 4
 MAP_UPDATE_INTERVALS = ("EVERY_SWITCH", "MINUTES_10", "MINUTES_30", "HOURS_2", "HOURS_24")
 DEFAULT_MAP_UPDATE_INTERVAL = "EVERY_SWITCH"
 DEFAULT_USE_SCROLL = True
-BRIGHTNESS_MIN = 0.0
-BRIGHTNESS_MAX = 1.0
-BRIGHTNESS_STEP = 0.05
-BRIGHTNESS_DECIMALS = 2
+DEFAULT_SCROLL_STRENGTH = 0.5
+DEFAULT_USE_LAUNCHER_ZOOM = True
+DEFAULT_LAUNCHER_ZOOM_STRENGTH = 0.5
+UNIT_FRACTION_MIN = 0.0
+UNIT_FRACTION_MAX = 1.0
+UNIT_FRACTION_STEP = 0.05
+UNIT_FRACTION_DECIMALS = 2
 DEFAULT_BRIGHTNESS = 0.6
 
 BROADCAST_MARKER = "Broadcast completed:"
@@ -267,9 +273,9 @@ def toggle_bool(current: Any, _delta: int) -> bool:
     return not bool(current)
 
 
-def step_brightness(current: Any, delta: int) -> float:
-    stepped = float(current) + delta * BRIGHTNESS_STEP
-    return round(clamp(stepped, BRIGHTNESS_MIN, BRIGHTNESS_MAX), BRIGHTNESS_DECIMALS)
+def step_unit_fraction(current: Any, delta: int) -> float:
+    stepped = float(current) + delta * UNIT_FRACTION_STEP
+    return round(clamp(stepped, UNIT_FRACTION_MIN, UNIT_FRACTION_MAX), UNIT_FRACTION_DECIMALS)
 
 
 @dataclass(frozen=True)
@@ -284,7 +290,10 @@ PREF_FIELDS = (
     PrefField(PREF_SCALE, EXTRA_INT, DEFAULT_SCALE, step_scale),
     PrefField(PREF_MAP_UPDATE_INTERVAL, EXTRA_STRING, DEFAULT_MAP_UPDATE_INTERVAL, step_interval),
     PrefField(PREF_USE_SCROLL, EXTRA_BOOL, DEFAULT_USE_SCROLL, toggle_bool),
-    PrefField(PREF_BRIGHTNESS, EXTRA_FLOAT, DEFAULT_BRIGHTNESS, step_brightness),
+    PrefField(PREF_SCROLL_STRENGTH, EXTRA_FLOAT, DEFAULT_SCROLL_STRENGTH, step_unit_fraction),
+    PrefField(PREF_USE_LAUNCHER_ZOOM, EXTRA_BOOL, DEFAULT_USE_LAUNCHER_ZOOM, toggle_bool),
+    PrefField(PREF_LAUNCHER_ZOOM_STRENGTH, EXTRA_FLOAT, DEFAULT_LAUNCHER_ZOOM_STRENGTH, step_unit_fraction),
+    PrefField(PREF_BRIGHTNESS, EXTRA_FLOAT, DEFAULT_BRIGHTNESS, step_unit_fraction),
 )
 
 

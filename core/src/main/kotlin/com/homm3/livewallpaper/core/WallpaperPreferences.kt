@@ -36,6 +36,9 @@ data class WallpaperPreferences(
     val scale: Scale = defaultScale,
     val mapUpdateInterval: MapUpdateInterval = defaultMapUpdateInterval,
     val useScroll: Boolean = defaultUseScroll,
+    val scrollStrength: Float = defaultScrollStrength,
+    val useLauncherZoom: Boolean = defaultUseLauncherZoom,
+    val launcherZoomStrength: Float = defaultLauncherZoomStrength,
     val brightness: Float = defaultBrightness,
     val loadedMapCount: Int = defaultLoadedMapCount,
 ) {
@@ -45,6 +48,10 @@ data class WallpaperPreferences(
         const val defaultLoadedMapCount = 1
         val loadedMapCounts = 1..10
         const val defaultUseScroll = true
+        const val defaultScrollStrength = 0.5f
+        const val defaultUseLauncherZoom = true
+        const val defaultLauncherZoomStrength = 0.5f
+        val strengthRange = 0f..1f
         const val defaultBrightness = 0.6f
     }
 }

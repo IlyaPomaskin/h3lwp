@@ -5,6 +5,7 @@
     <string name="action_back">Назад</string>
 
     <string name="settings_section_wallpaper">Обои</string>
+    <string name="settings_section_launcher">Лаунчер</string>
     <string name="settings_section_content">Контент</string>
     <string name="settings_section_links">Ссылки</string>
 
@@ -18,7 +19,11 @@
     <string name="loaded_map_count_title">Количество одновременно загруженных карт</string>
     <string name="loaded_map_count_description">Увеличивает разнообразие отображаемых регионов, но потребляет больше памяти телефона.</string>
     <string name="use_scroll_title">Прокрутка карты</string>
-    <string name="use_scroll_summary">Передвигать карту при переключении рабочего стола. Не поддерживается на некоторых устройствах.</string>
+    <string name="use_scroll_summary">Передвигать карту при переключении рабочего стола.</string>
+    <string name="scroll_strength_title">Сила прокрутки</string>
+    <string name="use_launcher_zoom_title">Отдаление при открытии меню приложений</string>
+    <string name="launcher_zoom_strength_title">Сила отдаления</string>
+    <string name="launcher_support_note">Поддержка этих функций зависит от вашего лаунчера.</string>
     <string name="brightness_title">Яркость</string>
 
     <string name="set_wallpaper_button">Установить обои</string>

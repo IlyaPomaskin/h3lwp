@@ -25,11 +25,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.homm3.livewallpaper.R
+
+private const val DISABLED_CONTENT_ALPHA = 0.38f
 
 data class PreferenceOption<T>(val value: T, val title: String)
 
@@ -40,6 +43,16 @@ fun PreferenceCategory(title: String, modifier: Modifier = Modifier) {
         modifier = modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 8.dp),
         color = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.titleSmall,
+    )
+}
+
+@Composable
+fun PreferenceNote(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall,
     )
 }
 
@@ -155,15 +168,18 @@ fun SliderPreference(
     valueRange: ClosedFloatingPointRange<Float>,
     onValueChangeFinished: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     var draggedValue by remember(value) { mutableFloatStateOf(value) }
+    val titleAlpha = if (enabled) 1f else DISABLED_CONTENT_ALPHA
 
     ListItem(
-        headlineContent = { Text(title) },
+        headlineContent = { Text(title, modifier = Modifier.alpha(titleAlpha)) },
         modifier = modifier,
         supportingContent = {
             Slider(
                 value = draggedValue,
+                enabled = enabled,
                 valueRange = valueRange,
                 onValueChange = { draggedValue = it },
                 onValueChangeFinished = { onValueChangeFinished(draggedValue) },

@@ -3,11 +3,27 @@ package com.homm3.livewallpaper.core.render
 import com.badlogic.gdx.graphics.OrthographicCamera
 import com.badlogic.gdx.math.Vector2
 import com.homm3.livewallpaper.core.GameConfig
+import com.homm3.livewallpaper.core.WallpaperPreferences
 import kotlin.random.Random
 
 class MapCamera : OrthographicCamera() {
     private val cameraPoint = Vector2()
     private var scrollOffset = 0f
+    private var launcherZoom = 0f
+
+    /** Share of [GameConfig.MAX_SCROLL_OFFSET] the camera moves across all home screen pages, in 0..1. */
+    var scrollStrength = WallpaperPreferences.defaultScrollStrength
+        set(value) {
+            field = value.coerceIn(WallpaperPreferences.strengthRange)
+            applyScrollOffset()
+        }
+
+    /** Share of [MAX_LAUNCHER_ZOOM_OUT] applied when the launcher fully zooms out, in 0..1. */
+    var launcherZoomStrength = WallpaperPreferences.defaultLauncherZoomStrength
+        set(value) {
+            field = value.coerceIn(WallpaperPreferences.strengthRange)
+            applyLauncherZoom()
+        }
 
     init {
         setToOrtho(true)
@@ -38,16 +54,21 @@ class MapCamera : OrthographicCamera() {
         applyScrollOffset()
     }
 
-    /** Zooms out by up to [MAX_LAUNCHER_ZOOM_OUT] as the launcher's [launcherZoom] goes from 0 (home) to 1 (shade or app drawer open). */
+    /** Zooms out as the launcher's [launcherZoom] goes from 0 (home) to 1 (shade or app drawer open). */
     fun setLauncherZoom(launcherZoom: Float) {
-        zoom = 1f + launcherZoom.coerceIn(0f, 1f) * MAX_LAUNCHER_ZOOM_OUT
+        this.launcherZoom = launcherZoom.coerceIn(0f, 1f)
+        applyLauncherZoom()
     }
 
     private fun applyScrollOffset() {
-        position.x = cameraPoint.x + scrollOffset * GameConfig.SCROLL_OFFSET
+        position.x = cameraPoint.x + scrollOffset * scrollStrength * GameConfig.MAX_SCROLL_OFFSET
+    }
+
+    private fun applyLauncherZoom() {
+        zoom = 1f + launcherZoom * launcherZoomStrength * MAX_LAUNCHER_ZOOM_OUT
     }
 
     companion object {
-        const val MAX_LAUNCHER_ZOOM_OUT = 0.1f
+        const val MAX_LAUNCHER_ZOOM_OUT = 0.2f
     }
 }

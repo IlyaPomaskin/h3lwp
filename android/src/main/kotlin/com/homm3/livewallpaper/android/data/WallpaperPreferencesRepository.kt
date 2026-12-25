@@ -42,6 +42,18 @@ class WallpaperPreferencesRepository(private val dataStore: DataStore<Preference
 
     suspend fun setUseScroll(useScroll: Boolean) = edit { it[Keys.USE_SCROLL] = useScroll }
 
+    suspend fun setScrollStrength(strength: Float) = edit {
+        require(strength in WallpaperPreferences.strengthRange)
+        it[Keys.SCROLL_STRENGTH] = strength
+    }
+
+    suspend fun setUseLauncherZoom(useLauncherZoom: Boolean) = edit { it[Keys.USE_LAUNCHER_ZOOM] = useLauncherZoom }
+
+    suspend fun setLauncherZoomStrength(strength: Float) = edit {
+        require(strength in WallpaperPreferences.strengthRange)
+        it[Keys.LAUNCHER_ZOOM_STRENGTH] = strength
+    }
+
     suspend fun setBrightness(brightness: Float) = edit { it[Keys.BRIGHTNESS] = brightness }
 
     private suspend fun edit(transform: (MutablePreferences) -> Unit) {
@@ -54,11 +66,19 @@ class WallpaperPreferencesRepository(private val dataStore: DataStore<Preference
         loadedMapCount = preferences[Keys.LOADED_MAP_COUNT]?.takeIf { it in WallpaperPreferences.loadedMapCounts }
             ?: WallpaperPreferences.defaultLoadedMapCount,
         useScroll = preferences[Keys.USE_SCROLL] ?: WallpaperPreferences.defaultUseScroll,
+        scrollStrength = preferences[Keys.SCROLL_STRENGTH]?.takeIf { it in WallpaperPreferences.strengthRange }
+            ?: WallpaperPreferences.defaultScrollStrength,
+        useLauncherZoom = preferences[Keys.USE_LAUNCHER_ZOOM] ?: WallpaperPreferences.defaultUseLauncherZoom,
+        launcherZoomStrength = preferences[Keys.LAUNCHER_ZOOM_STRENGTH]?.takeIf { it in WallpaperPreferences.strengthRange }
+            ?: WallpaperPreferences.defaultLauncherZoomStrength,
         brightness = preferences[Keys.BRIGHTNESS] ?: WallpaperPreferences.defaultBrightness,
     )
 
     private object Keys {
         val USE_SCROLL = booleanPreferencesKey("use_scroll")
+        val SCROLL_STRENGTH = floatPreferencesKey("scroll_strength")
+        val USE_LAUNCHER_ZOOM = booleanPreferencesKey("use_launcher_zoom")
+        val LAUNCHER_ZOOM_STRENGTH = floatPreferencesKey("launcher_zoom_strength")
         val SCALE = intPreferencesKey("scale")
         val BRIGHTNESS = floatPreferencesKey("brightness")
         val LOADED_MAP_COUNT = intPreferencesKey("loaded_map_count")

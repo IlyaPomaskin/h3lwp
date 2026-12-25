@@ -7,6 +7,7 @@
     <string name="action_back">Back</string>
 
     <string name="settings_section_wallpaper">Wallpaper</string>
+    <string name="settings_section_launcher">Launcher</string>
     <string name="settings_section_content">Content</string>
     <string name="settings_section_links">Links</string>
 
@@ -21,7 +22,11 @@
     <string name="loaded_map_count_title">Maps to preload</string>
     <string name="loaded_map_count_description">Increases the variety of displayed regions but uses more phone memory.</string>
     <string name="use_scroll_title">Scroll map</string>
-    <string name="use_scroll_summary">Scroll map while switching screens. Some devices don\'t support this.</string>
+    <string name="use_scroll_summary">Scroll map while switching screens.</string>
+    <string name="scroll_strength_title">Scroll strength</string>
+    <string name="use_launcher_zoom_title">Zoom on app drawer</string>
+    <string name="launcher_zoom_strength_title">Zoom strength</string>
+    <string name="launcher_support_note">Support for these features depends on your launcher.</string>
     <string name="brightness_title">Brightness</string>
 
     <string name="set_wallpaper_button">Set wallpaper</string>

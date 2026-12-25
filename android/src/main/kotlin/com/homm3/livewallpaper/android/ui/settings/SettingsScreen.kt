@@ -1,5 +1,6 @@
 package com.homm3.livewallpaper.android.ui.settings
 
+import android.os.Build
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -36,6 +37,7 @@ import com.homm3.livewallpaper.R
 import com.homm3.livewallpaper.android.appContainer
 import com.homm3.livewallpaper.android.ui.components.Preference
 import com.homm3.livewallpaper.android.ui.components.PreferenceCategory
+import com.homm3.livewallpaper.android.ui.components.PreferenceNote
 import com.homm3.livewallpaper.android.ui.components.PreferenceOption
 import com.homm3.livewallpaper.android.ui.components.ListPreference
 import com.homm3.livewallpaper.android.ui.components.SliderPreference
@@ -66,6 +68,9 @@ fun SettingsRoute(onOpenMaps: () -> Unit, onOpenAssetSetup: () -> Unit, onOpenLi
         onMapUpdateIntervalSelected = viewModel::setMapUpdateInterval,
         onLoadedMapCountSelected = viewModel::setLoadedMapCount,
         onUseScrollChanged = viewModel::setUseScroll,
+        onScrollStrengthChanged = viewModel::setScrollStrength,
+        onUseLauncherZoomChanged = viewModel::setUseLauncherZoom,
+        onLauncherZoomStrengthChanged = viewModel::setLauncherZoomStrength,
         onBrightnessChanged = viewModel::setBrightness,
         onOpenMaps = onOpenMaps,
         onOpenAssetSetup = onOpenAssetSetup,
@@ -86,6 +91,9 @@ fun SettingsScreen(
     onMapUpdateIntervalSelected: (MapUpdateInterval) -> Unit,
     onLoadedMapCountSelected: (Int) -> Unit,
     onUseScrollChanged: (Boolean) -> Unit,
+    onScrollStrengthChanged: (Float) -> Unit,
+    onUseLauncherZoomChanged: (Boolean) -> Unit,
+    onLauncherZoomStrengthChanged: (Float) -> Unit,
     onBrightnessChanged: (Float) -> Unit,
     onOpenMaps: () -> Unit,
     onOpenAssetSetup: () -> Unit,
@@ -129,8 +137,14 @@ fun SettingsScreen(
                     onScaleSelected = onScaleSelected,
                     onMapUpdateIntervalSelected = onMapUpdateIntervalSelected,
                     onLoadedMapCountSelected = onLoadedMapCountSelected,
-                    onUseScrollChanged = onUseScrollChanged,
                     onBrightnessChanged = onBrightnessChanged,
+                )
+                launcherSection(
+                    preferences = preferences,
+                    onUseScrollChanged = onUseScrollChanged,
+                    onScrollStrengthChanged = onScrollStrengthChanged,
+                    onUseLauncherZoomChanged = onUseLauncherZoomChanged,
+                    onLauncherZoomStrengthChanged = onLauncherZoomStrengthChanged,
                 )
             }
             contentSection(onOpenMaps = onOpenMaps, onOpenAssetSetup = onOpenAssetSetup, onOpenLinks = onOpenLinks)
@@ -143,7 +157,6 @@ private fun LazyListScope.wallpaperSection(
     onScaleSelected: (Scale) -> Unit,
     onMapUpdateIntervalSelected: (MapUpdateInterval) -> Unit,
     onLoadedMapCountSelected: (Int) -> Unit,
-    onUseScrollChanged: (Boolean) -> Unit,
     onBrightnessChanged: (Float) -> Unit,
 ) {
     item { PreferenceCategory(stringResource(R.string.settings_section_wallpaper)) }
@@ -173,6 +186,25 @@ private fun LazyListScope.wallpaperSection(
         )
     }
     item {
+        SliderPreference(
+            title = stringResource(R.string.brightness_title),
+            value = preferences.brightness,
+            valueRange = BRIGHTNESS_RANGE,
+            onValueChangeFinished = onBrightnessChanged,
+        )
+    }
+}
+
+private fun LazyListScope.launcherSection(
+    preferences: WallpaperPreferences,
+    onUseScrollChanged: (Boolean) -> Unit,
+    onScrollStrengthChanged: (Float) -> Unit,
+    onUseLauncherZoomChanged: (Boolean) -> Unit,
+    onLauncherZoomStrengthChanged: (Float) -> Unit,
+) {
+    item { PreferenceCategory(stringResource(R.string.settings_section_launcher)) }
+    item { PreferenceNote(stringResource(R.string.launcher_support_note)) }
+    item {
         SwitchPreference(
             title = stringResource(R.string.use_scroll_title),
             summary = stringResource(R.string.use_scroll_summary),
@@ -182,10 +214,31 @@ private fun LazyListScope.wallpaperSection(
     }
     item {
         SliderPreference(
-            title = stringResource(R.string.brightness_title),
-            value = preferences.brightness,
-            valueRange = BRIGHTNESS_RANGE,
-            onValueChangeFinished = onBrightnessChanged,
+            title = stringResource(R.string.scroll_strength_title),
+            value = preferences.scrollStrength,
+            valueRange = WallpaperPreferences.strengthRange,
+            onValueChangeFinished = onScrollStrengthChanged,
+            enabled = preferences.useScroll,
+        )
+    }
+
+    val isLauncherZoomSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+    if (!isLauncherZoomSupported) return
+
+    item {
+        SwitchPreference(
+            title = stringResource(R.string.use_launcher_zoom_title),
+            checked = preferences.useLauncherZoom,
+            onCheckedChange = onUseLauncherZoomChanged,
+        )
+    }
+    item {
+        SliderPreference(
+            title = stringResource(R.string.launcher_zoom_strength_title),
+            value = preferences.launcherZoomStrength,
+            valueRange = WallpaperPreferences.strengthRange,
+            onValueChangeFinished = onLauncherZoomStrengthChanged,
+            enabled = preferences.useLauncherZoom,
         )
     }
 }
@@ -260,6 +313,9 @@ private fun SettingsScreenPreview() {
             onMapUpdateIntervalSelected = {},
             onLoadedMapCountSelected = {},
             onUseScrollChanged = {},
+            onScrollStrengthChanged = {},
+            onUseLauncherZoomChanged = {},
+            onLauncherZoomStrengthChanged = {},
             onBrightnessChanged = {},
             onOpenMaps = {},
             onOpenAssetSetup = {},

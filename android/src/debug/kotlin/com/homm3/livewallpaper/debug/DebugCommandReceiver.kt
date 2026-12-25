@@ -127,17 +127,34 @@ class DebugCommandReceiver : BroadcastReceiver() {
             }
         }
         val useScroll = intent.typedExtra<Boolean>(EXTRA_USE_SCROLL, BOOLEAN_FLAG)
+        val scrollStrength = parseStrength(intent, EXTRA_SCROLL_STRENGTH)
+        val useLauncherZoom = intent.typedExtra<Boolean>(EXTRA_USE_LAUNCHER_ZOOM, BOOLEAN_FLAG)
+        val launcherZoomStrength = parseStrength(intent, EXTRA_LAUNCHER_ZOOM_STRENGTH)
         val brightness = intent.typedExtra<Float>(EXTRA_BRIGHTNESS, FLOAT_FLAG)
         brightness?.let { require(it.isFinite()) { "$EXTRA_BRIGHTNESS must be finite" } }
-        val hasAnyPref = listOf(scale, mapUpdateInterval, loadedMapCount, useScroll, brightness).any { it != null }
+        val hasAnyPref = listOf(
+            scale, mapUpdateInterval, loadedMapCount, useScroll, scrollStrength, useLauncherZoom, launcherZoomStrength,
+            brightness,
+        ).any { it != null }
         require(hasAnyPref) { "PREFS_SET needs at least one of: ${PREF_EXTRAS.joinToString()}" }
 
         scale?.let { repository.setScale(it) }
         mapUpdateInterval?.let { repository.setMapUpdateInterval(it) }
         loadedMapCount?.let { repository.setLoadedMapCount(it) }
         useScroll?.let { repository.setUseScroll(it) }
+        scrollStrength?.let { repository.setScrollStrength(it) }
+        useLauncherZoom?.let { repository.setUseLauncherZoom(it) }
+        launcherZoomStrength?.let { repository.setLauncherZoomStrength(it) }
         brightness?.let { repository.setBrightness(it) }
         return prefsJson(repository.preferences.first())
+    }
+
+    private fun parseStrength(intent: Intent, key: String): Float? {
+        val strength = intent.typedExtra<Float>(key, FLOAT_FLAG) ?: return null
+        require(strength in WallpaperPreferences.strengthRange) {
+            "$key must be in ${WallpaperPreferences.strengthRange}, got $strength"
+        }
+        return strength
     }
 
     private fun parseScale(value: Int): Scale {
@@ -165,6 +182,9 @@ class DebugCommandReceiver : BroadcastReceiver() {
         .put(EXTRA_MAP_UPDATE_INTERVAL, prefs.mapUpdateInterval.name)
         .put(EXTRA_LOADED_MAP_COUNT, prefs.loadedMapCount)
         .put(EXTRA_USE_SCROLL, prefs.useScroll)
+        .put(EXTRA_SCROLL_STRENGTH, prefs.scrollStrength as Any)
+        .put(EXTRA_USE_LAUNCHER_ZOOM, prefs.useLauncherZoom)
+        .put(EXTRA_LAUNCHER_ZOOM_STRENGTH, prefs.launcherZoomStrength as Any)
         .put(EXTRA_BRIGHTNESS, prefs.brightness as Any)
 
     @Suppress("DEPRECATION")
@@ -200,9 +220,13 @@ class DebugCommandReceiver : BroadcastReceiver() {
         private const val EXTRA_MAP_UPDATE_INTERVAL = "mapUpdateInterval"
         private const val EXTRA_LOADED_MAP_COUNT = "loadedMapCount"
         private const val EXTRA_USE_SCROLL = "useScroll"
+        private const val EXTRA_SCROLL_STRENGTH = "scrollStrength"
+        private const val EXTRA_USE_LAUNCHER_ZOOM = "useLauncherZoom"
+        private const val EXTRA_LAUNCHER_ZOOM_STRENGTH = "launcherZoomStrength"
         private const val EXTRA_BRIGHTNESS = "brightness"
         private val PREF_EXTRAS = listOf(
-            EXTRA_SCALE, EXTRA_MAP_UPDATE_INTERVAL, EXTRA_LOADED_MAP_COUNT, EXTRA_USE_SCROLL, EXTRA_BRIGHTNESS,
+            EXTRA_SCALE, EXTRA_MAP_UPDATE_INTERVAL, EXTRA_LOADED_MAP_COUNT, EXTRA_USE_SCROLL, EXTRA_SCROLL_STRENGTH,
+            EXTRA_USE_LAUNCHER_ZOOM, EXTRA_LAUNCHER_ZOOM_STRENGTH, EXTRA_BRIGHTNESS,
         )
 
         private const val KEY_ERROR = "error"

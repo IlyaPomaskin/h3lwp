@@ -128,6 +128,7 @@ class GameScreen(
                 setUnitsPerPixelByScale(it.scale)
                 setMapUpdateInterval(it.mapUpdateInterval)
                 onLoadedMapCountChanged(it.loadedMapCount)
+                applyLauncherEffects(it)
                 Gdx.graphics.requestRendering()
             }
         }
@@ -169,6 +170,11 @@ class GameScreen(
         animationTicker.dispose()
         renderer.dispose()
         spriteBatch.dispose()
+    }
+
+    private fun applyLauncherEffects(preferences: WallpaperPreferences) {
+        camera.scrollStrength = if (preferences.useScroll) preferences.scrollStrength else 0f
+        camera.launcherZoomStrength = if (preferences.useLauncherZoom) preferences.launcherZoomStrength else 0f
     }
 
     private fun setUnitsPerPixelByScale(scale: Scale) {

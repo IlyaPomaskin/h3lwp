@@ -26,6 +26,12 @@ class SettingsViewModel(private val repository: WallpaperPreferencesRepository) 
 
     fun setUseScroll(useScroll: Boolean) = launchUpdate { repository.setUseScroll(useScroll) }
 
+    fun setScrollStrength(strength: Float) = launchUpdate { repository.setScrollStrength(strength) }
+
+    fun setUseLauncherZoom(useLauncherZoom: Boolean) = launchUpdate { repository.setUseLauncherZoom(useLauncherZoom) }
+
+    fun setLauncherZoomStrength(strength: Float) = launchUpdate { repository.setLauncherZoomStrength(strength) }
+
     fun setBrightness(brightness: Float) = launchUpdate { repository.setBrightness(brightness) }
 
     private fun launchUpdate(update: suspend () -> Unit) {
