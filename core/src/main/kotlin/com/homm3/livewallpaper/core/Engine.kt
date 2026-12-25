@@ -48,6 +48,7 @@ open class Engine(
     @Volatile
     private var hideFrames: CountDownLatch? = null
     private var isViewSwitchedOnHide = false
+    private var loadedMapCount = WallpaperPreferences.defaultLoadedMapCount
 
     private val gameScreen: GameScreen get() = getScreen<GameScreen>()
 
@@ -101,6 +102,12 @@ open class Engine(
             currentSpriteSet = { library.currentSpriteSet },
             camera = camera,
             prefs = prefs,
+            onLoadedMapCountChanged = { count ->
+                if (count != loadedMapCount) {
+                    loadedMapCount = count
+                    submit(MapCommand.Resize)
+                }
+            },
             onSwitchThresholdReached = { submit(MapCommand.Rotate) },
             isDarkMode = isDarkMode,
         ))
@@ -194,6 +201,7 @@ open class Engine(
             MapCommand.Load -> load()
             MapCommand.Refresh -> refresh()
             MapCommand.Reinit -> reinit()
+            MapCommand.Resize -> resizePool()
             MapCommand.Rotate -> rotate()
             is MapCommand.LoadNext -> loadNext(command.direction)
         }
@@ -210,7 +218,14 @@ open class Engine(
         gameScreen.setMaps(library.maps)
         showGameScreen()
         gameScreen.randomizeVisibleMapPart()
+        // Show the first map before parsing the remaining files.
+        if (loadedMapCount > 1) submit(MapCommand.Resize)
         if (headless) Gdx.app.exit()
+    }
+
+    private suspend fun resizePool() {
+        library.resize(loadedMapCount, gameScreen.currentMapName)
+        gameScreen.setMaps(library.maps)
     }
 
     private suspend fun refresh() {
@@ -226,8 +241,12 @@ open class Engine(
 
         if (folderChange == FolderChange.CHANGED) {
             if (!library.hasMap) setScreen<LoadingScreen>()
-            library.loadRandomMap()
-            gameScreen.setMaps(library.maps)
+            if (loadedMapCount == 1) {
+                library.loadRandomMap()
+                gameScreen.setMaps(library.maps)
+            } else {
+                resizePool()
+            }
         }
         showGameScreen()
         gameScreen.randomizeVisibleMapPart(force = true)
@@ -248,7 +267,7 @@ open class Engine(
     }
 
     private suspend fun loadNext(direction: Direction) {
-        when (val result = library.loadNext(direction)) {
+        when (val result = library.loadNext(direction, gameScreen.currentMapName)) {
             is NextMapResult.Loaded -> {
                 gameScreen.setMaps(library.maps)
                 gameScreen.showMap(result.fileName)

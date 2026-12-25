@@ -15,6 +15,8 @@
     <string name="update_interval_30_minutes">30 минут</string>
     <string name="update_interval_2_hours">2 часа</string>
     <string name="update_interval_24_hours">24 часа</string>
+    <string name="loaded_map_count_title">Количество одновременно загруженных карт</string>
+    <string name="loaded_map_count_description">Увеличивает разнообразие отображаемых регионов, но потребляет больше памяти телефона.</string>
     <string name="use_scroll_title">Прокрутка карты</string>
     <string name="use_scroll_summary">Передвигать карту при переключении рабочего стола. Не поддерживается на некоторых устройствах.</string>
     <string name="brightness_title">Яркость</string>

@@ -37,10 +37,13 @@ data class WallpaperPreferences(
     val mapUpdateInterval: MapUpdateInterval = defaultMapUpdateInterval,
     val useScroll: Boolean = defaultUseScroll,
     val brightness: Float = defaultBrightness,
+    val loadedMapCount: Int = defaultLoadedMapCount,
 ) {
     companion object Defaults {
         val defaultScale = Scale.X4
         val defaultMapUpdateInterval = MapUpdateInterval.EVERY_SWITCH
+        const val defaultLoadedMapCount = 1
+        val loadedMapCounts = 1..10
         const val defaultUseScroll = true
         const val defaultBrightness = 0.6f
     }

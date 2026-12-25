@@ -35,6 +35,11 @@ class WallpaperPreferencesRepository(private val dataStore: DataStore<Preference
 
     suspend fun setMapUpdateInterval(interval: MapUpdateInterval) = edit { it[Keys.MAP_UPDATE_INTERVAL] = interval.value }
 
+    suspend fun setLoadedMapCount(count: Int) = edit {
+        require(count in WallpaperPreferences.loadedMapCounts)
+        it[Keys.LOADED_MAP_COUNT] = count
+    }
+
     suspend fun setUseScroll(useScroll: Boolean) = edit { it[Keys.USE_SCROLL] = useScroll }
 
     suspend fun setBrightness(brightness: Float) = edit { it[Keys.BRIGHTNESS] = brightness }
@@ -46,6 +51,8 @@ class WallpaperPreferencesRepository(private val dataStore: DataStore<Preference
     private fun toWallpaperPreferences(preferences: Preferences) = WallpaperPreferences(
         scale = Scale.fromInt(preferences[Keys.SCALE]),
         mapUpdateInterval = MapUpdateInterval.fromInt(preferences[Keys.MAP_UPDATE_INTERVAL]),
+        loadedMapCount = preferences[Keys.LOADED_MAP_COUNT]?.takeIf { it in WallpaperPreferences.loadedMapCounts }
+            ?: WallpaperPreferences.defaultLoadedMapCount,
         useScroll = preferences[Keys.USE_SCROLL] ?: WallpaperPreferences.defaultUseScroll,
         brightness = preferences[Keys.BRIGHTNESS] ?: WallpaperPreferences.defaultBrightness,
     )
@@ -54,6 +61,7 @@ class WallpaperPreferencesRepository(private val dataStore: DataStore<Preference
         val USE_SCROLL = booleanPreferencesKey("use_scroll")
         val SCALE = intPreferencesKey("scale")
         val BRIGHTNESS = floatPreferencesKey("brightness")
+        val LOADED_MAP_COUNT = intPreferencesKey("loaded_map_count")
         val MAP_UPDATE_INTERVAL = intPreferencesKey("map_update_interval")
     }
 }

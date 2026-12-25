@@ -34,7 +34,7 @@ Action = `com.homm3.livewallpaper.debug.<CMD>`.
 | `CAMERA_PAN`             | `--ei dx N --ei dy N` (tiles, default 0)                  | arrows        | Translate camera by N × `TILE_SIZE`; arrow Up = `dy -1`, Down = `dy 1`, Left = `dx -1`, Right = `dx 1` (same signs as `CameraInputProcessor`) |
 | `CAMERA_PAN_SCREEN`      | `--ef fx F --ef fy F` (fraction of visible width/height, default 0) | — | Translate camera by `fx × worldWidth`, `fy × worldHeight` of the viewport; same signs as `CAMERA_PAN`. TUI arrows send ±0.75 |
 | `CAMERA_ZOOM`            | `--es action in\|out\|reset`                              | `=` / `-` / `0` | Same step (0.1) and clamps as `CameraInputProcessor` |
-| `PREFS_SET`              | any of: `--ei scale 1..5`, `--es mapUpdateInterval EVERY_SWITCH\|MINUTES_10\|MINUTES_30\|HOURS_2\|HOURS_24`, `--ez useScroll true\|false`, `--ef brightness <float>` | — | Writes to `WallpaperPreferencesRepository` (DataStore); engine picks it up via prefs flow. At least one extra required. Returns the resulting prefs. |
+| `PREFS_SET`              | any of: `--ei scale 1..5`, `--es mapUpdateInterval EVERY_SWITCH\|MINUTES_10\|MINUTES_30\|HOURS_2\|HOURS_24`, `--ei loadedMapCount 1..10`, `--ez useScroll true\|false`, `--ef brightness <float>` | — | Writes to `WallpaperPreferencesRepository` (DataStore); engine picks it up via prefs flow. At least one extra required. Returns the resulting prefs. |
 | `STATE_GET`              | —                                                         | —             | Returns state JSON (below)               |
 | `ENGINE_REFRESH`         | —                                                         | —             | `MapCommand.Refresh` (as on resume)      |
 
@@ -49,7 +49,7 @@ Action = `com.homm3.livewallpaper.debug.<CMD>`.
   "underground": false,
   "zoom": 1.0,
   "camera": {"x": 0.0, "y": 0.0},
-  "prefs": {"scale": 2, "mapUpdateInterval": "MINUTES_10", "useScroll": true, "brightness": 1.0}
+  "prefs": {"scale": 2, "mapUpdateInterval": "MINUTES_10", "loadedMapCount": 1, "useScroll": true, "brightness": 1.0}
 }
 ```
 

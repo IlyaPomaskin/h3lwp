@@ -22,6 +22,8 @@ class SettingsViewModel(private val repository: WallpaperPreferencesRepository) 
 
     fun setMapUpdateInterval(interval: MapUpdateInterval) = launchUpdate { repository.setMapUpdateInterval(interval) }
 
+    fun setLoadedMapCount(count: Int) = launchUpdate { repository.setLoadedMapCount(count) }
+
     fun setUseScroll(useScroll: Boolean) = launchUpdate { repository.setUseScroll(useScroll) }
 
     fun setBrightness(brightness: Float) = launchUpdate { repository.setBrightness(brightness) }

@@ -35,12 +35,14 @@ import ktx.log.logger
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlin.random.Random
 
 /** Shows one [GameMap] at a time out of the maps handed to [setMaps]. */
 class GameScreen(
     private val currentSpriteSet: () -> SpriteSet?,
     private val camera: MapCamera,
     private val prefs: Flow<WallpaperPreferences>,
+    private val onLoadedMapCountChanged: (Int) -> Unit = {},
     private val onSwitchThresholdReached: () -> Unit = {},
     private val isDarkMode: () -> Boolean = { false },
 ) : KtxScreen {
@@ -57,7 +59,7 @@ class GameScreen(
     private val debugCapture = DebugCapture()
     private var mapUpdateInterval = 0f
     private var lastMapUpdateTime = 0L
-    private var maps = emptyList<GameMap>()
+    private var maps = emptyMap<String, List<GameMap>>()
     private var currentMap: GameMap? = null
     private var prefsJob: Job? = null
     private var mapSwitchCount = 0
@@ -67,28 +69,26 @@ class GameScreen(
     val zoom: Float get() = viewport.unitsPerPixel
 
     /** Replaces the maps to pick from. Keeps showing the current map until the next switch even when it isn't among [maps]. */
-    fun setMaps(maps: List<GameMap>) {
+    fun setMaps(maps: Map<String, List<GameMap>>) {
         this.maps = maps
     }
 
     /** Drops all maps and stops showing the current one, e.g. before its sprite set is disposed. */
     fun clearMaps() {
-        maps = emptyList()
+        maps = emptyMap()
         currentMap = null
         renderer.map = emptyTiledMap
     }
 
     /** Shows the surface of [fileName] from a random camera position. */
     fun showMap(fileName: String) {
-        val map = maps.firstOrNull { it.fileName == fileName && !it.isUnderground } ?: return
+        val map = maps[fileName]?.firstOrNull { !it.isUnderground } ?: return
         showFromRandomPosition(map)
     }
 
     fun toggleUnderground() {
         val current = currentMap ?: return
-        val counterpart = maps.firstOrNull {
-            it.fileName == current.fileName && it.isUnderground != current.isUnderground
-        } ?: return
+        val counterpart = maps[current.fileName]?.firstOrNull { it.isUnderground != current.isUnderground } ?: return
         showFromRandomPosition(counterpart)
     }
 
@@ -127,6 +127,7 @@ class GameScreen(
                 renderer.brightness = it.brightness
                 setUnitsPerPixelByScale(it.scale)
                 setMapUpdateInterval(it.mapUpdateInterval)
+                onLoadedMapCountChanged(it.loadedMapCount)
                 Gdx.graphics.requestRendering()
             }
         }
@@ -223,9 +224,11 @@ class GameScreen(
 
         mapSwitchCount++
         val switchNumber = mapSwitchCount
+        // The oldest file is the next one to rotate out, regardless of which level is visible.
+        val oldest = maps.values.first()
         val switchesPerMap = switchesBeforeMapChange(
-            mapSize = maps.first().mapSize,
-            hasUnderground = maps.any { it.isUnderground },
+            mapSize = oldest.first().mapSize,
+            hasUnderground = oldest.any { it.isUnderground },
             tilesAcross = camera.viewportWidth / GameConfig.TILE_SIZE,
             tilesDown = camera.viewportHeight / GameConfig.TILE_SIZE,
         )
@@ -250,7 +253,8 @@ class GameScreen(
      */
     private fun rollWellCoveredView(): GameMap {
         val isDarkMode = isDarkMode()
-        val candidates = List(MAX_REROLLS) { maps.random() }
+        val levels = maps.getValue(pickMapFile(maps.keys, currentMapName))
+        val candidates = List(MAX_REROLLS) { levels.random() }
         for ((attempt, candidate) in candidates.withIndex()) {
             camera.randomizePosition(candidate.mapSize)
             val coverage = candidate.objectCoverage(
@@ -276,7 +280,7 @@ class GameScreen(
     }
 
     private fun showPinnedView() {
-        val firstMap = maps.firstOrNull() ?: return
+        val firstMap = maps.values.firstOrNull()?.firstOrNull() ?: return
         showFromRandomPosition(firstMap)
         val (x, y) = debugCapture.pinnedCamera ?: return
         camera.position.set(x, y, 0f)
@@ -301,6 +305,12 @@ class GameScreen(
         private const val MAX_BRIGHT_TERRAIN_SHARE_IN_DARK_MODE = 0.2f
         private val BRIGHT_TERRAINS = setOf(TerrainDef.snowtl.id, TerrainDef.sandtl.id)
     }
+}
+
+/** Pick a file before choosing a level so underground maps get the same odds as surface-only maps. */
+internal fun pickMapFile(files: Set<String>, current: String?, random: Random = Random.Default): String {
+    if (files.size == 1) return files.first()
+    return files.filterNot { it == current }.random(random)
 }
 
 private const val MIN_SWITCHES_PER_MAP = 10
