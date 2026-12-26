@@ -4,9 +4,10 @@ import android.content.Context
 import android.net.Uri
 import com.homm3.livewallpaper.core.AssetPaths
 import com.homm3.livewallpaper.core.GameConfig
-import com.homm3.livewallpaper.core.assets.DisabledMapsStore
+import com.homm3.livewallpaper.core.assets.MapCatalog
 import com.homm3.livewallpaper.core.assets.MapValidity
-import com.homm3.livewallpaper.core.assets.MapValidityStore
+import com.homm3.livewallpaper.core.assets.disabledMapNames
+import com.homm3.livewallpaper.core.assets.parseMapValidity
 import com.homm3.livewallpaper.parser.h3m.MAX_UNPACKED_MAP_SIZE
 import com.homm3.livewallpaper.parser.h3m.H3mHeaderReader
 import com.homm3.livewallpaper.parser.h3m.H3mReader
@@ -16,9 +17,15 @@ import com.homm3.livewallpaper.parser.readAtMost
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -50,30 +57,28 @@ data class MapInfo(
 class MapsRepository(context: Context) {
     private val appContext = context.applicationContext
     private val mapsDir = appContext.filesDir.resolve(AssetPaths.USER_MAPS_FOLDER)
-    private val disabledMapsStore = DisabledMapsStore(appContext.filesDir.resolve(AssetPaths.DISABLED_MAPS_FILE))
-    private val validityStore = MapValidityStore(appContext.filesDir.resolve(AssetPaths.MAP_VALIDITY_FILE))
+    private val catalog = MapCatalog.of(appContext.filesDir)
 
     private val mutableMaps = MutableStateFlow<List<MapInfo>>(emptyList())
     val maps: StateFlow<List<MapInfo>> = mutableMaps.asStateFlow()
 
-    private val mutableDisabledMaps = MutableStateFlow<Set<String>>(emptySet())
-    val disabledMaps: StateFlow<Set<String>> = mutableDisabledMaps.asStateFlow()
+    val disabledMaps: Flow<Set<String>> = flow { emitAll(catalog.records) }
+        .map { it.disabledMapNames() }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.IO)
 
     suspend fun refresh() = withContext(Dispatchers.IO) {
         reloadFromDisk()
         checkUncheckedMaps()
     }
 
-    /** Re-reads the map list and disabled maps after something else changed them, e.g. a game data install. Blocking. */
+    /** Re-reads the map list after something else changed the maps folder, e.g. a game data install. Blocking. */
     fun reloadFromDisk() {
-        mutableDisabledMaps.value = disabledMapsStore.read()
         mutableMaps.value = readMaps()
     }
 
     suspend fun setMapsEnabled(fileNames: Collection<String>, isEnabled: Boolean) = withContext(Dispatchers.IO) {
-        mutableDisabledMaps.value = disabledMapsStore.update { disabled ->
-            if (isEnabled) disabled - fileNames.toSet() else disabled + fileNames
-        }
+        catalog.setDisabled(fileNames, isDisabled = !isEnabled)
     }
 
     suspend fun import(uri: Uri): MapImportResult = withContext(Dispatchers.IO) {
@@ -91,7 +96,7 @@ class MapsRepository(context: Context) {
         mapsDir.mkdirs()
         val mapFile = mapsDir.resolve(mapName)
         mapFile.writeBytes(bytes)
-        validityStore.record(mapFile, MapValidity.VALID)
+        catalog.recordValidity(mapFile, MapValidity.VALID)
         mutableMaps.value = readMaps()
         MapImportResult.Success(mapName)
     }
@@ -114,7 +119,7 @@ class MapsRepository(context: Context) {
 
     private fun readMaps(): List<MapInfo> {
         val mapFiles = readMapFiles()
-        val validities = validityStore.knownValidities(mapFiles)
+        val validities = catalog.knownValidities(mapFiles)
         return mapFiles.mapNotNull { file ->
             val version = file.inputStream().use { H3mHeaderReader.readVersion(it) }
             val isSupportedVersion = version != null && version in GameConfig.SUPPORTED_MAP_VERSIONS
@@ -129,13 +134,13 @@ class MapsRepository(context: Context) {
     private suspend fun checkUncheckedMaps() {
         val listedNames = mutableMaps.value.map { it.fileName }.toSet()
         val listedFiles = readMapFiles().filter { it.name in listedNames }
-        val checkedNames = validityStore.knownValidities(listedFiles).keys
+        val checkedNames = catalog.knownValidities(listedFiles).keys
         val uncheckedFiles = listedFiles.filterNot { it.name in checkedNames }
         if (uncheckedFiles.isEmpty()) return
 
-        uncheckedFiles.forEach { file ->
+        uncheckedFiles.chunked(VALIDITY_CHECK_BATCH_SIZE).forEach { batch ->
             currentCoroutineContext().ensureActive()
-            validityStore.check(file)
+            catalog.recordValidities(batch.associateWith(::parseMapValidity))
         }
         mutableMaps.value = readMaps()
     }
@@ -180,5 +185,6 @@ class MapsRepository(context: Context) {
         const val DEFAULT_MAP_NAME = "map.h3m"
         const val VERSION_HEADER_SIZE = 4
         const val HEX_RADIX = 16
+        const val VALIDITY_CHECK_BATCH_SIZE = 20
     }
 }

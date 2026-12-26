@@ -97,7 +97,7 @@ class MapLibrary(
     }
 
     private suspend fun loadCandidateDefs(target: SpriteSet) {
-        target.loadDefs(defListStore.update(candidateFiles, target.hasHotaAssets).defNames)
+        target.loadDefs(defListStore.update(candidateFiles, target.hasHotaAssets))
     }
 
     private suspend fun loadEntry(fileName: String): List<GameMap>? {
@@ -128,7 +128,7 @@ class MapLibrary(
             fileHandle.read().use { H3mReader.read(it) }
         } catch (e: Exception) {
             log.error(e) { "Skipping map '$fileName': failed to load" }
-            locator.mapValidityStore().record(fileHandle.file(), MapValidity.INVALID)
+            locator.mapCatalog().recordValidity(fileHandle.file(), MapValidity.INVALID)
             null
         }
     }

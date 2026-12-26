@@ -2,7 +2,7 @@ package com.homm3.livewallpaper.core.install
 
 import com.homm3.livewallpaper.core.AssetPaths
 import com.homm3.livewallpaper.core.GameConfig
-import com.homm3.livewallpaper.core.assets.DisabledMapsStore
+import com.homm3.livewallpaper.core.assets.MapCatalog
 import com.homm3.livewallpaper.parser.h3m.H3mHeaderReader
 import com.homm3.livewallpaper.parser.h3m.H3mVersion
 import com.homm3.livewallpaper.parser.inno.InnoSetupExtractor
@@ -190,7 +190,7 @@ class GameDataInstaller(
             .map { it.name }
         if (offByDefaultMapNames.isEmpty()) return
 
-        DisabledMapsStore(dataDir.resolve(AssetPaths.DISABLED_MAPS_FILE)).update { it + offByDefaultMapNames }
+        MapCatalog.of(dataDir).setDisabled(offByDefaultMapNames, isDisabled = true)
         log.info("disableMapsOffByDefault: disabled ${offByDefaultMapNames.size} maps")
     }
 
